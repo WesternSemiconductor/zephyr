@@ -150,6 +150,15 @@ SECTIONS
     GROUP_START(ROMABLE_REGION)
     __rom_region_start = ROM_BASE;
 
+#ifndef CONFIG_XIP
+    /* Start of the kernel image as mapped at boot. ROM_BASE is page-aligned
+     * and for non-XIP builds ROM==RAM, so the whole image (reset, exceptions,
+     * text, rodata, data, bss) lies in [z_mapped_start, z_mapped_end);
+     * CONFIG_RISCV_MMU identity-maps exactly that range before enabling
+     * paging. z_mapped_end is defined by linker/ram-end.ld. */
+    z_mapped_start = ROM_BASE;
+#endif
+
     SECTION_PROLOGUE(rom_start,,)
     {
 		. = ALIGN(16);

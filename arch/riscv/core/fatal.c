@@ -9,6 +9,7 @@
 #include <inttypes.h>
 #include <zephyr/arch/common/exc_handle.h>
 #include <zephyr/logging/log.h>
+#include <kernel_arch_func.h>
 LOG_MODULE_DECLARE(os, CONFIG_KERNEL_LOG_LEVEL);
 
 #ifdef CONFIG_USERSPACE
@@ -233,6 +234,27 @@ void z_riscv_fault(struct arch_esf *esf)
 		}
 	}
 #endif /* CONFIG_USERSPACE */
+
+#ifdef CONFIG_RISCV_MMU
+	/*
+	 * Give a registered MMU resolver a chance to fix the PTE for a page
+	 * fault and retry (same slot as arm64 z_arm64_do_demand_paging / x86
+	 * z_x86_page_fault_handler). CONFIG_RISCV_MMU implies S-mode, so the
+	 * cause/tval live in scause/stval. Returning without touching esf->mepc
+	 * re-executes the faulting instruction. Inert unless a resolver is set.
+	 */
+	{
+		unsigned long scause, stval;
+
+		__asm__ volatile("csrr %0, scause" : "=r"(scause));
+		__asm__ volatile("csrr %0, stval" : "=r"(stval));
+
+		if ((scause == 12UL || scause == 13UL || scause == 15UL) &&
+		    z_riscv_mmu_try_fault_fixup(scause, stval)) {
+			return;
+		}
+	}
+#endif /* CONFIG_RISCV_MMU */
 
 	unsigned int reason = K_ERR_CPU_EXCEPTION;
 

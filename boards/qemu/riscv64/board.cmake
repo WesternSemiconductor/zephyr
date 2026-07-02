@@ -29,6 +29,13 @@ if(CONFIG_RISCV_S_MODE)
   string(APPEND qemu_riscv_cpu ",s=on,u=on,pmp=on,priv_spec=v1.12.0,sv39=on")
 endif()
 
+if(CONFIG_RISCV_MMU)
+  # The S-mode CPU string above advertises sv39 but not the MMU capability, and
+  # QEMU keeps satp read-only-zero (Bare mode) unless mmu=on. The Sv39 MMU
+  # feature (CONFIG_RISCV_MMU) needs a writable satp, so add it.
+  string(APPEND qemu_riscv_cpu ",mmu=on")
+endif()
+
 set(QEMU_CPU_TYPE_${ARCH} "${qemu_riscv_cpu}")
 
 if(CONFIG_INPUT_VIRTIO)

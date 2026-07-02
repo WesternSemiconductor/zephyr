@@ -22,6 +22,7 @@
 #include <zephyr/arch/cache.h>
 #include <zephyr/arch/common/xip.h>
 #include <zephyr/arch/common/init.h>
+#include <kernel_arch_func.h>
 
 #if defined(CONFIG_RISCV_SOC_INTERRUPT_INIT)
 void soc_interrupt_init(void);
@@ -40,6 +41,11 @@ FUNC_NORETURN void z_prep_c(void)
 
 	arch_bss_zero();
 	arch_data_copy();
+#if defined(CONFIG_RISCV_MMU)
+	/* Turn on Sv39 paging before the kernel proper starts. Identity-mapped,
+	 * so addresses are unchanged from here on. */
+	z_riscv_mmu_init();
+#endif
 #if defined(CONFIG_RISCV_SOC_INTERRUPT_INIT)
 	soc_interrupt_init();
 #endif

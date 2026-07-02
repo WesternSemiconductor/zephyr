@@ -689,6 +689,35 @@ config RISCV_M_MODE_STACK_SIZE
 	  runtime handler. Increase this if the handler is extended with
 	  functionality that requires more stack space.
 
+config RISCV_MMU
+	bool "RISC-V Sv39 MMU support"
+	depends on RISCV_S_MODE && 64BIT
+	select CPU_HAS_MMU
+	select MMU
+	help
+	  Enable Sv39 page-table memory management for RISC-V in Supervisor mode
+	  (the S-mode counterpart to PMP, which is M-mode only).
+
+	  The kernel builds Sv39 page tables at boot (mapping the kernel image and
+	  device MMIO, identity-mapped), turns on paging via satp, and provides
+	  arch_mem_map()/arch_mem_unmap() so the generic memory-management layer
+	  (k_mem_map(), etc.) works. The QEMU virt CPU is also given the "mmu=on"
+	  capability so satp is writable.
+
+	  Default n; a separate, opt-in flag that leaves stock Zephyr builds
+	  byte-for-byte untouched.
+
+config RISCV_MMU_NUM_TABLES
+	int "Number of Sv39 page tables in the static pool"
+	depends on RISCV_MMU
+	default 32
+	help
+	  Size of the statically-reserved page-table pool (each table is one 4 KB
+	  page). Page tables cannot come from the kernel heap: they are needed at
+	  early boot before the heap exists and from under the MMU spinlock. The
+	  boot mapping needs only a few; the rest cover runtime arch_mem_map().
+	  Increase if a build panics with the pool exhausted.
+
 rsource "Kconfig.isa"
 
 rsource "custom/Kconfig"
